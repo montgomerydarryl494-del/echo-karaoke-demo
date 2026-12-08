@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ECHO Karaoke - Full System Flow Demo (PROVISIONAL)</title>
+<style>
+:root{--bg:#050b1f;--panel:#07122e;--bl:#2d7bff;--dim:#6f9bff;--tx:#bcd3ff;--ok:#2dd4a0;--warn:#ffb020;--bad:#ff5a6e}
+*{box-sizing:border-box}
+html,body{margin:0;background:#02060f;color:var(--tx);font-family:"Courier New",ui-monospace,monospace;-webkit-text-size-adjust:100%}
+button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bl);padding:12px 14px;cursor:pointer;min-height:44px;text-align:left}
+button:hover,button:focus-visible{background:#0c1e4d;outline:none}
+button.pri{background:var(--bl);color:#02060f;font-weight:bold}
+button:disabled{opacity:.4;cursor:default}
+#bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border-bottom:1px solid var(--bl);background:var(--panel);font-size:12px}
+#bar button{min-height:34px;padding:6px 10px}
+#bar button.on{background:var(--bl);color:#02060f}
+#app{margin:0 auto;border:1px solid var(--bl);background:var(--bg);width:100%}
+body.d-phone #app{max-width:393px}body.d-tablet #app{max-width:820px}body.d-monitor #app{max-width:1360px}
+#hdr{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--bl);font-size:13px;flex-wrap:wrap}
+#grid{display:grid;gap:10px;padding:10px;grid-template-columns:1fr}
+body.d-tablet #grid{grid-template-columns:1fr 1fr}body.d-tablet #stage{grid-column:1/3}
+body.d-monitor #grid{grid-template-columns:230px 1fr 270px}
+.box{border:1px solid var(--bl);padding:12px;background:var(--panel)}
+#stage{min-height:420px;display:flex;flex-direction:column;gap:12px}
+h1{font-size:20px;margin:0;color:#fff;letter-spacing:1px}h2{font-size:14px;margin:0 0 8px;color:var(--dim);text-transform:lowercase}
+body.d-monitor h1{font-size:30px}body.d-monitor #stage{min-height:560px}body.d-monitor button{font-size:18px}
+.tag{display:inline-block;font-size:10px;border:1px solid;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.t-sim{color:var(--warn)}.t-prov{color:var(--dim)}.t-ph{color:var(--bad)}.t-off{color:var(--ok)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1 1 140px}
+.steps{list-style:none;margin:0;padding:0;font-size:12px;max-height:380px;overflow:auto}
+.steps li{padding:3px 4px;color:#4a6bb0}.steps li.cur{color:#fff;background:#0c1e4d}.steps li.done{color:var(--ok)}
+.ph{border:1px dashed var(--bad);padding:10px;text-align:center;color:var(--bad);font-size:12px}
+.bub{display:inline-block;border:1px solid var(--bl);padding:4px 10px;background:#fff1;margin-left:8px}
+.lyr{font-size:22px;min-height:120px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:6px}
+body.d-monitor .lyr{font-size:40px}.lyr .c{color:#fff}.lyr .n{color:#4a6bb0;font-size:.7em}
+.meter{height:14px;border:1px solid var(--bl)}.meter i{display:block;height:100%;width:0;background:var(--bl);transition:width .1s}
+.big{font-size:64px;text-align:center;color:#fff}.bar2{display:grid;grid-template-columns:150px 1fr 40px;gap:8px;align-items:center;font-size:12px;margin:4px 0}
+.note{font-size:11px;color:#6f8ac0}small{color:#6f8ac0}
+</style></head><body class="d-phone">
+<div id="bar"><b>DEVICE VIEW</b>
+<button data-d="auto" class="on">Auto</button><button data-d="phone">Phone</button><button data-d="tablet">Tablet</button><button data-d="monitor">Tabletop monitor</button>
+<span class="note">PROVISIONAL DEMO. Not owner-approved. Payments, scoring, judging simulated. Original source files and approved designs untouched.</span></div>
+<div id="app"><div id="hdr"><span id="h1">sys_node: active</span><span id="h2">tokens: --</span></div>
+<div id="grid">
+<div class="box" id="left"><h2>demo flow (demo ids, not the approved 18-step backbone)</h2><ol class="steps" id="steps"></ol></div>
+<div class="box" id="stage"></div>
+<div class="box" id="right"><h2>system rows</h2><div id="sys"></div><h2 style="margin-top:12px">captain d (module 29)</h2><div class="ph">ARTWORK PLACEHOLDER<br>original kiosk character required</div><div class="note" id="cap">watchdog: waiting</div></div>
+</div></div>
+<script>
+const $=s=>document.querySelector(s);
+const SONGS=[
+{t:"Amazing Grace",r:"Public domain",l:["Amazing grace, how sweet the sound","That saved a wretch like me","I once was lost, but now am found","Was blind, but now I see"]},
+{t:"Danny Boy",r:"Public domain",l:["Oh Danny boy, the pipes, the pipes are calling","From glen to glen, and down the mountain side","The summer's gone, and all the roses falling","'Tis you, 'tis you must go and I must bide"]},
+{t:"Shenandoah",r:"Public domain / traditional",l:["Oh Shenandoah, I long to see you","Away, you rolling river","Oh Shenandoah, I long to see you","Away, I'm bound to go, 'cross the wide Missouri"]}];
+const STEPS=[["S01","System boot and readiness"],["S02","ECHO-MAIN-001 welcome"],["S03","Insert token to begin"],["S04","Payment option"],["S05","Payment confirmation"],["S06","Tokie verification"],["S07","Game mode"],["S08","Echo Music Library"],["S09","Song confirmation"],["S10","Microphone readiness"],["S11","Countdown"],["S12","Live performance"],["S13","Performance complete"],["S14","The Church analysis"],["S15","Echo Score"],["S16","Signature Moments"],["S17","Session complete / replay"],["S18","Return to idle"]];
+const SYS=["Church Engine","System Nodes","Echo Monitor","Weight Engine"];
+let st={i:0,tokens:null,song:null,mode:null,pay:null,score:0,mic:null,timer:null};
+const T={sim:'<span class="tag t-sim">SIMULATED</span>',prov:'<span class="tag t-prov">PROVISIONAL</span>',ph:'<span class="tag t-ph">PLACEHOLDER</span>',off:'<span class="tag t-off">OFFICIAL (described)</span>'};
+function tokie(msg){return '<div class="row" style="align-items:center"><div class="ph" style="width:110px">TOKIE MAN<br>original art needed</div>'+(msg?'<span class="bub">'+msg+'</span>':'')+'</div>'}
+function go(i){clearInterval(st.timer);clearInterval(st.timer2);if(i===1&&st.mic){st.mic.getTracks().forEach(t=>t.stop());st.mic=null;st.an=null}st.i=i;render()}
+function setDevice(d){document.querySelectorAll('#bar button').forEach(b=>b.classList.toggle('on',b.dataset.d===d));st.dev=d;fit()}
+function fit(){let d=st.dev||'auto';if(d==='auto'){const w=innerWidth;d=w<600?'phone':w<1100?'tablet':'monitor'}document.body.className='d-'+d}
+document.querySelectorAll('#bar button').forEach(b=>b.onclick=()=>setDevice(b.dataset.d));addEventListener('resize',fit);
+function frame(title,body,tag){return '<h1>'+title+(tag||'')+'</h1>'+body}
+function nav(label,to,cls){return '<button class="'+(cls||'pri')+'" onclick="go('+to+')">'+label+'</button>'}
+function render(){
+$('#h2').textContent='tokens: '+(st.tokens===null?'--':st.tokens);
+$('#steps').innerHTML=STEPS.map((s,k)=>'<li class="'+(k===st.i?'cur':k<st.i?'done':'')+'">'+s[0]+' '+s[1]+'</li>').join('');
+$('#sys').innerHTML=SYS.map(s=>'<div>'+s+': '+(st.i>0?'ready':'--')+'</div>').join('')+'<div class="note">status values simulated</div>';
+$('#cap').textContent='watchdog: '+(st.i>0?'all modules reporting (simulated)':'waiting');
+const S=$('#stage');let h='';const i=st.i;
+if(i===0){h=frame('booting...',SYS.map(s=>'<div>'+s+' ... checking</div>').join('')+'<div class="meter"><i id="m"></i></div>',T.sim);S.innerHTML=h;let p=0;st.timer=setInterval(()=>{p+=10;$('#m').style.width=p+'%';if(p>=100)go(1)},250);return}
+if(i===1)h=frame('welcome to echo karaoke',tokie('Hi!')+'<div class="note">"Hi!" is the only approved Tokie Man line. No new dialogue is invented.</div>'+nav('Start',2),T.off);
+if(i===2)h=frame('insert token to begin','<div>tokens: '+(st.tokens===null?'--':st.tokens)+'</div><div class="row">'+nav('Insert token',3)+'<button onclick="st.tokens=3;st.pay=\'owner bypass\';go(5)">Owner bypass (demo)</button></div>',T.prov);
+if(i===3)h=frame('choose payment',['Cash insertion','Credit / debit card','Apple Pay','Google Pay','Existing Tokie balance'].map(p=>'<button onclick="st.pay=\''+p+'\';go(4)">'+p+'</button>').join('')+'<div class="note">No real money. No live charges. Provider test interfaces need a hosted secure page and are not connected here.</div>',T.sim);
+if(i===4)h=frame('confirm payment','<div>Method: '+st.pay+'</div><div class="note">Demo authorization only. Awarding 3 demo tokens.</div>'+nav('Authorize demo payment',5)+'<button onclick="go(3)">Back</button>',T.sim);
+if(i===5){if(st.tokens===null||st.tokens===0)st.tokens=3;$('#h2').textContent='tokens: '+st.tokens;h=frame('tokie verification','<div>Token ledger check: '+st.tokens+' tokens, verified</div><div class="note">Tokie Economy (module 18) has no approved rules. Placeholder ledger.</div>'+nav('Continue',6),T.sim)}
+if(i===6)h=frame('game mode','<div class="row"><button onclick="st.mode=\'Solo\';go(7)">Solo performance</button><button onclick="st.mode=\'Echo Academy practice\';go(7)">Echo Academy practice (post-MVP)</button></div><div class="note">Academy lessons: 14 original titles not available here. Not recreated.</div>',T.prov);
+if(i===7)h=frame('echo music library','<div class="note">Public domain songs only. Full 1,000,000-song library not loaded.</div>'+SONGS.map((s,k)=>'<button onclick="st.song='+k+';go(8)">'+s.t+' <small>'+s.r+'</small></button>').join(''),T.prov);
+if(i===8)h=frame('confirm song','<div>'+SONGS[st.song].t+'</div><div>Mode: '+st.mode+'</div><div class="row">'+nav('Confirm',9)+'<button onclick="go(7)">Change song</button></div>');
+if(i===9){h=frame('microphone check','<div class="meter"><i id="mic"></i></div><div class="note" id="micn">Requesting microphone...</div>'+nav('Mic ready, continue',10),T.prov);S.innerHTML=h;micTest();return}
+if(i===10){h=frame('get ready','<div class="big" id="cd">3</div>',T.sim);S.innerHTML=h;let n=3;st.timer=setInterval(()=>{n--;if(n<=0)go(11);else $('#cd').textContent=n},900);return}
+if(i===11){h=frame('performing','<div class="lyr" id="ly"></div><div class="meter"><i id="mic"></i></div><div class="note">Lyric sync is timed, simulated. Pitch scoring not implemented.</div><button onclick="go(12)">End performance</button>',T.sim);S.innerHTML=h;perf();return}
+if(i===12)h=frame('performance complete',tokie('')+nav('See The Church analysis',13));
+if(i===13){const m=[["Echo Sounds Monitor (08)",rnd(70,98)],["Timing Unit (09)",rnd(70,98)],["Nodes Unit (10)",rnd(70,98)],["Weight Engine (11)",rnd(70,98)]];st.m=m;st.score=Math.round(m.reduce((a,b)=>a+b[1],0)/4*10)/10;
+h=frame('the church: analysis',m.map(x=>'<div class="bar2"><span>'+x[0]+'</span><div class="meter"><i style="width:'+x[1]+'%"></i></div><span>'+x[1]+'</span></div>').join('')+'<div class="note">Values random. Real functions of modules 08-11 and The Church rules are awaiting original specifications.</div>'+nav('Echo Score',14),T.sim)}
+if(i===14){const s=st.score;const lab=s>=100?'PERFECT ECHO':s>=95?'CLEARED':s>=70?'ACHIEVED':s>60?'PARTIAL':'(no label supplied for 60 or below)';
+h=frame('echo score','<div class="big">'+s+'</div><div style="text-align:center;font-size:20px;color:#fff">'+lab+'</div><div class="note">Labels per provisional classifications. Scoring matrix and CS1-CS4 not supplied.</div>'+nav('Signature Moments',15),T.sim)}
+if(i===15)h=frame('signature moments','<div class="ph">SIGNATURE MOMENTS<br>specification not supplied. Highlight reel not built.</div><div>Best line (simulated): '+SONGS[st.song].l[0]+'</div>'+nav('Finish session',16),T.ph);
+if(i===16){st.tokens=Math.max(0,st.tokens-1);$('#h2').textContent='tokens: '+st.tokens;h=frame('session complete','<div>Tokens left: '+st.tokens+'</div><div class="row"><button class="pri" onclick="go(7)">Sing again</button><button onclick="go(6)">Change mode</button><button onclick="go(17)">Finish</button></div>',T.sim)}
+if(i===17){h=frame('returning to idle...','<div class="meter"><i id="m"></i></div>',T.sim);S.innerHTML=h;let p=0;st.timer=setInterval(()=>{p+=20;$('#m').style.width=p+'%';if(p>=100){st.tokens=null;st.pay=null;go(1)}},300);return}
+S.innerHTML=h}
+function rnd(a,b){return Math.round((a+Math.random()*(b-a))*10)/10}
+function micTest(){const n=$('#micn');if(!navigator.mediaDevices){n.textContent='Microphone unavailable. Simulated level shown.';simMeter();return}
+navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{st.mic=s;n.textContent='Microphone live (local only, nothing recorded or sent).';const c=new (window.AudioContext||window.webkitAudioContext)(),a=c.createAnalyser(),d=new Uint8Array(a.fftSize);c.createMediaStreamSource(s).connect(a);st.ctx=c;st.an=a;st.dat=d;lvl()}).catch(()=>{n.textContent='Microphone blocked. Simulated level shown.';simMeter()})}
+function lvl(){const m=$('#mic');if(!m||!st.an)return;st.an.getByteTimeDomainData(st.dat);let x=0;st.dat.forEach(v=>x=Math.max(x,Math.abs(v-128)));m.style.width=Math.min(100,x*1.6)+'%';requestAnimationFrame(lvl)}
+function simMeter(){clearInterval(st.timer);st.timer=setInterval(()=>{const m=$('#mic');if(m)m.style.width=(20+Math.random()*60)+'%'},150)}
+function perf(){const L=SONGS[st.song].l;let k=0;const show=()=>{$('#ly').innerHTML=(L[k-1]?'<div class="n">'+L[k-1]+'</div>':'')+'<div class="c">'+L[k]+'</div>'+(L[k+1]?'<div class="n">'+L[k+1]+'</div>':'')};show();if(st.an)lvl();else simMeter();
+const t=setInterval(()=>{k++;if(k>=L.length){clearInterval(t);go(12)}else show()},2600);const old=st.timer;st.timer2=t}
+fit();setDevice('auto');render();
+</script></body></html>
